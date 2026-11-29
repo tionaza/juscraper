@@ -1,0 +1,3 @@
+NOME;CPF
+Maria Exemplo da Silva;000.000.000-00
+Joao Exemplo de Souza
