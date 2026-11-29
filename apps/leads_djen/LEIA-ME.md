@@ -9,7 +9,33 @@ Programa que recebe uma lista de leads (um por linha, só o nome completo ou nom
    - `MARIA JOSE DA SILVA`
    - `MARIA JOSE DA SILVA;123.456.789-09` (também vale vírgula, tab ou `|`, e o CPF antes do nome)
    - no `.xlsx`, nome numa coluna e CPF em outra, na primeira aba. Uma linha de cabeçalho (`NOME;CPF`) é ignorada.
-3. Dê dois cliques em `executar.bat`. Ao fim sai `resultado_djen.xlsx`.
+3. Dê dois cliques em `executar_painel.bat` para acompanhar no navegador (veja abaixo), ou em `executar.bat` para rodar só na janela de texto. Ao fim sai `resultado_djen.xlsx`.
+
+## Painel no navegador
+
+Dê dois cliques em `executar_painel.bat` e o navegador abre o **Escritório de Leads**: um escritório em pixel art em que cada etapa da busca tem seu cubículo.
+
+| Cubículo | O que faz |
+| --- | --- |
+| Leitora da Lista | lê a lista e remove repetidos |
+| Pesquisador DJEN | consulta o DJEN, nome a nome |
+| Analista de Nomes | confere o nome exato e o polo, descarta homônimos |
+| Triagem | marca sem advogado, Juizado Federal e busca e apreensão |
+| Arquivista | grava o cache e a planilha |
+
+A luz e a tela de cada cubículo mostram o estado: **verde** trabalhando, **amarelo** esperando, **vermelho** erro ou limite do DJEN, **azul** concluído. Do lado ficam o painel de controle (progresso, consultas, achados, tempo restante e o ritmo de consultas), o diário do escritório e a tabela de achados com link para cada intimação.
+
+**Sua mesa pede aprovação** num balão, com os botões Aprovar e Rejeitar, em três momentos:
+
+1. antes de começar, com o número de consultas e o tempo estimado;
+2. a cada lote de consultas (500 por padrão, `--lote 300` muda), para você não deixar a busca correndo sem controle. A caixa "aprovar lotes sozinho" dispensa essa pergunta;
+3. quando o DJEN recusa pedidos várias vezes seguidas, propondo dobrar a pausa entre consultas.
+
+Os botões PAUSAR e PARAR E SALVAR funcionam a qualquer momento, e a planilha é salva a cada 25 leads. Sem `leads.txt` ou `leads.xlsx` na pasta, o painel abre uma demonstração com nomes fictícios, que não acessa o DJEN (`python painel.py --demo`).
+
+O painel só atende neste computador (endereço 127.0.0.1). Deixe a janela preta aberta enquanto a busca roda.
+
+## Linha de comando
 
 Pela linha de comando dá para filtrar:
 
@@ -19,7 +45,7 @@ python leads_djen.py leads.txt --somente-sem-advogado
 python leads_djen.py leads.txt --buscar-cpf
 ```
 
-Os mesmos filtros funcionam no `.bat`, por exemplo `executar.bat --tribunais TRF1 TRF5`.
+Os mesmos filtros funcionam nos dois `.bat`, por exemplo `executar_painel.bat --tribunais TRF1 TRF5`.
 
 ## A planilha
 

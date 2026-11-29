@@ -122,8 +122,15 @@ def ler_leads(caminho: Path) -> list[Lead]:
 # --------------------------------------------------------------------------- consulta
 
 
-def fetcher_http(sleep: float = 1.0, tentativas: int = 6) -> Fetcher:
-    """Faz o GET na API do DJEN, com pausa entre chamadas e nova tentativa em 429/5xx."""
+def fetcher_http(
+    sleep: float = 1.0,
+    tentativas: int = 6,
+    avisar: Callable[[str], None] = print,
+) -> Fetcher:
+    """Faz o GET na API do DJEN, com pausa entre chamadas e nova tentativa em 429/5xx.
+
+    ``avisar`` recebe as mensagens de espera (o painel usa para pintar o cubículo).
+    """
     import requests  # pylint: disable=import-outside-toplevel
 
     sessao = requests.Session()
@@ -138,7 +145,7 @@ def fetcher_http(sleep: float = 1.0, tentativas: int = 6) -> Fetcher:
             except requests.RequestException as exc:
                 if tentativa == tentativas:
                     raise
-                print(f"    falha de rede ({exc.__class__.__name__}); tentando de novo em {espera:.0f}s")
+                avisar(f"    falha de rede ({exc.__class__.__name__}); tentando de novo em {espera:.0f}s")
             else:
                 if resp.status_code == 200:
                     return resp.json()
@@ -147,7 +154,7 @@ def fetcher_http(sleep: float = 1.0, tentativas: int = 6) -> Fetcher:
                 retry_after = resp.headers.get("Retry-After", "")
                 if retry_after.isdigit():
                     espera = max(espera, float(retry_after))
-                print(f"    DJEN pediu pausa (HTTP {resp.status_code}); aguardando {espera:.0f}s")
+                avisar(f"    DJEN pediu pausa (HTTP {resp.status_code}); aguardando {espera:.0f}s")
             time.sleep(espera)
             espera = min(espera * 2, 300)
         raise RuntimeError("número de tentativas esgotado")
@@ -408,7 +415,7 @@ class Opcoes:
     somente_sem_advogado: bool = False
 
 
-def _buscar(fetch: Fetcher, cache: Cache, campo: str, valor: str, op: Opcoes) -> list[dict[str, Any]]:
+def buscar_consulta(fetch: Fetcher, cache: Cache, campo: str, valor: str, op: Opcoes) -> list[dict[str, Any]]:
     itens: list[dict[str, Any]] = []
     for tribunal in op.tribunais:
         filtros = {campo: valor, **filtros_base(tribunal, op.inicio, op.fim)}
@@ -428,25 +435,25 @@ def processar(leads: list[Lead], fetch: Fetcher, cache: Cache, op: Opcoes) -> tu
     for n, lead in enumerate(leads, start=1):
         print(f"[{n}/{len(leads)}] {lead.nome}")
         try:
-            por_nome = _buscar(fetch, cache, "nomeParte", lead.nome, op)
+            por_nome = buscar_consulta(fetch, cache, "nomeParte", lead.nome, op)
             por_cpf = (
-                _buscar(fetch, cache, "texto", formatar_cpf(lead.cpf), op)
+                buscar_consulta(fetch, cache, "texto", formatar_cpf(lead.cpf), op)
                 if op.buscar_cpf and len(lead.cpf) == 11 else []
             )
         except Exception as exc:  # noqa: BLE001 - um lead com erro não deve parar a lista inteira
             print(f"    ERRO: {exc}")
-            resumo.append(_resumo(lead, [], f"ERRO: {exc}"))
+            resumo.append(resumo_do_lead(lead, [], f"ERRO: {exc}"))
             continue
         processos = [p.linha() for p in agrupar(lead, por_nome, por_cpf)]
         if op.somente_sem_advogado:
             processos = [p for p in processos if p["sem_advogado"] == "SIM"]
         linhas.extend(processos)
-        resumo.append(_resumo(lead, processos, "ENCONTRADO" if processos else "SEM RESULTADO"))
+        resumo.append(resumo_do_lead(lead, processos, "ENCONTRADO" if processos else "SEM RESULTADO"))
         print(f"    {len(processos)} processo(s)")
     return linhas, resumo
 
 
-def _resumo(lead: Lead, processos: list[dict[str, Any]], status: str) -> dict[str, Any]:
+def resumo_do_lead(lead: Lead, processos: list[dict[str, Any]], status: str) -> dict[str, Any]:
     return {
         "lead_nome": lead.nome,
         "lead_cpf": formatar_cpf(lead.cpf),
