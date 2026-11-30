@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
 import sys
 import time
@@ -341,11 +342,29 @@ class Cache:
     def __init__(self, caminho: Path) -> None:
         self.caminho = caminho
         self.dados: dict[str, list[dict[str, Any]]] = {}
-        if caminho.exists():
-            for linha in caminho.read_text(encoding="utf-8").splitlines():
-                if linha.strip():
-                    reg = json.loads(linha)
-                    self.dados[reg["chave"]] = reg["itens"]
+        self.descartadas = 0
+        if not caminho.exists():
+            return
+        for linha in caminho.read_text(encoding="utf-8", errors="replace").splitlines():
+            if not linha.strip():
+                continue
+            try:
+                reg = json.loads(linha)
+                self.dados[reg["chave"]] = reg["itens"]
+            except (ValueError, KeyError, TypeError):
+                # Linha cortada: o programa foi fechado no meio da gravação. A consulta é refeita.
+                self.descartadas += 1
+        if self.descartadas:
+            print(f"Cache: {self.descartadas} consulta(s) incompleta(s) descartada(s); serão refeitas.")
+            self._reescrever()
+
+    def _reescrever(self) -> None:
+        """Regrava o cache só com as linhas íntegras (arquivo temporário e troca no fim)."""
+        temp = self.caminho.with_suffix(".tmp")
+        with temp.open("w", encoding="utf-8") as fh:
+            for chave, itens in self.dados.items():
+                fh.write(json.dumps({"chave": chave, "itens": itens}, ensure_ascii=False) + "\n")
+        temp.replace(self.caminho)
 
     def obter(self, chave: str) -> list[dict[str, Any]] | None:
         """Itens guardados para a consulta, ou ``None`` se ela ainda não foi feita."""
@@ -356,6 +375,28 @@ class Cache:
         self.dados[chave] = itens
         with self.caminho.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps({"chave": chave, "itens": itens}, ensure_ascii=False) + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+
+
+CAMPOS_GUARDADOS = (
+    "id", "hash", "numeroprocessocommascara", "numero_processo", "siglaTribunal", "nomeClasse",
+    "codigoClasse", "nomeOrgao", "data_disponibilizacao", "datadisponibilizacao", "link", "tipoComunicacao",
+)
+
+
+def enxugar(item: dict[str, Any], manter_texto: bool) -> dict[str, Any]:
+    """Guarda no cache só os campos usados; o texto da intimação só na busca por CPF."""
+    novo = {k: item[k] for k in CAMPOS_GUARDADOS if k in item}
+    novo["destinatarios"] = [{"nome": d.get("nome", ""), "polo": d.get("polo", "")}
+                             for d in item.get("destinatarios") or []]
+    novo["destinatarioadvogados"] = [
+        {"advogado": {k: (a.get("advogado") or {}).get(k, "") for k in ("nome", "numero_oab", "uf_oab")}}
+        for a in item.get("destinatarioadvogados") or []
+    ]
+    if manter_texto:
+        novo["texto"] = item.get("texto") or ""
+    return novo
 
 
 def salvar(saida: Path, processos: list[dict[str, Any]], resumo: list[dict[str, Any]]) -> list[Path]:
@@ -422,7 +463,7 @@ def buscar_consulta(fetch: Fetcher, cache: Cache, campo: str, valor: str, op: Op
         chave = json.dumps(filtros, sort_keys=True, ensure_ascii=False)
         guardado = cache.obter(chave)
         if guardado is None:
-            guardado = consultar(fetch, filtros, op.max_paginas)
+            guardado = [enxugar(i, campo == "texto") for i in consultar(fetch, filtros, op.max_paginas)]
             cache.gravar(chave, guardado)
         itens.extend(guardado)
     return itens

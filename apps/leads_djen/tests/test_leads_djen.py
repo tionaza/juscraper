@@ -138,3 +138,20 @@ def test_erro_em_um_lead_nao_para_a_lista(tmp_path):
     _, resumo = ld.processar([ld.Lead(nome="Ana Maria Teste")], fetch, ld.Cache(tmp_path / "c.jsonl"),
                              ld.Opcoes(tribunais=[None]))
     assert resumo[0]["status"].startswith("ERRO")
+
+
+def test_cache_descarta_linha_cortada_e_regrava(tmp_path):
+    caminho = tmp_path / "cache.jsonl"
+    caminho.write_text('{"chave": "a", "itens": [1]}\n{"chave": "b", "itens": [{"x": "cort', encoding="utf-8")
+    cache = ld.Cache(caminho)
+    assert cache.obter("a") == [1] and cache.obter("b") is None and cache.descartadas == 1
+    assert ld.Cache(caminho).descartadas == 0
+
+
+def test_cache_guarda_so_campos_usados():
+    item = _sample("single_page.json")["items"][0]
+    enxuto = ld.enxugar(item, manter_texto=False)
+    assert "texto" not in enxuto and enxuto["destinatarios"][0]["nome"] == item["destinatarios"][0]["nome"]
+    lead = ld.Lead(nome=item["destinatarios"][0]["nome"])
+    assert ld.agrupar(lead, [item])[0].linha() == ld.agrupar(lead, [enxuto])[0].linha()
+    assert len(json.dumps(enxuto)) < len(json.dumps(item)) / 2
