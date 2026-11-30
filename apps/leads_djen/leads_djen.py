@@ -345,7 +345,9 @@ class Cache:
         self.descartadas = 0
         if not caminho.exists():
             return
-        for linha in caminho.read_text(encoding="utf-8", errors="replace").splitlines():
+        # split("\n") e não splitlines(): o texto das intimações pode ter U+2028 e outros
+        # separadores que o splitlines() trata como quebra de linha, partindo o registro ao meio.
+        for linha in caminho.read_text(encoding="utf-8", errors="replace").split("\n"):
             if not linha.strip():
                 continue
             try:

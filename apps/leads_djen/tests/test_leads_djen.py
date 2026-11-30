@@ -155,3 +155,10 @@ def test_cache_guarda_so_campos_usados():
     lead = ld.Lead(nome=item["destinatarios"][0]["nome"])
     assert ld.agrupar(lead, [item])[0].linha() == ld.agrupar(lead, [enxuto])[0].linha()
     assert len(json.dumps(enxuto)) < len(json.dumps(item)) / 2
+
+
+def test_cache_aceita_separador_unicode_no_texto(tmp_path):
+    cache = ld.Cache(tmp_path / "cache.jsonl")
+    cache.gravar("a", [{"texto": "linha\u2028outra\x85fim\x1c"}])
+    relido = ld.Cache(tmp_path / "cache.jsonl")
+    assert relido.descartadas == 0 and relido.obter("a")[0]["texto"].endswith("fim\x1c")
