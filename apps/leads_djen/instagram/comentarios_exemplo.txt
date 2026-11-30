@@ -1,0 +1,11 @@
+# EXEMPLO FICTÍCIO: nenhum destes perfis existe. Troque pelos comentários dos seus posts.
+# Formato: @usuario: comentário (um por linha). Salve os reais em comentarios.txt.
+@maria.fic.souza: JUIZADO
+@joao_exemplo22: o INSS negou meu auxílio doença mês passado, ainda dá pra fazer alguma coisa?
+@ana.teste.lima: Como faço pra saber se tenho direito ao BPC da minha mãe?
+@carlos.modelo: tomaram meu carro ontem, atrasei 3 parcelas do financiamento
+@bia_simulada: Ótimo conteúdo, parabéns!
+@renda.extra.ja: Ganhe dinheiro em casa, confira meu perfil
+@pedro.ficticio: CARRO
+@lucia.demo: trabalhei na roça a vida toda sem registro, posso me aposentar?
+@tiago.exemplo: 🔥🔥

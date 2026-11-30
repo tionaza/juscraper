@@ -35,6 +35,40 @@ Os botões PAUSAR e PARAR E SALVAR funcionam a qualquer momento, e a planilha é
 
 O painel só atende neste computador (endereço 127.0.0.1). Deixe a janela preta aberta enquanto a busca roda.
 
+## Segundo andar: captação pelo Instagram
+
+No topo do painel, o botão **ANDAR 2 · CAPTAÇÃO NO INSTAGRAM** sobe para o segundo andar. Para abrir direto nele, sem lista de leads do DJEN, dê dois cliques em `executar_instagram.bat` (ou `python painel.py --andar 2`).
+
+**O andar não entra no Instagram.** Não faz login, não lê o feed, não segue, não curte, não publica e não manda mensagem. Ele escreve e organiza; você aprova na sua mesa, copia e posta. Assim o perfil do escritório fica longe da regra do Instagram que proíbe automação e coleta de dados, e cada texto passa por você antes de sair (Provimento 205/2021 da OAB).
+
+| Cubículo | O que faz | Skill de origem |
+| --- | --- | --- |
+| Pauteira | monta a pauta da semana (segunda a sexta: Reel, Carrossel, Stories) a partir de `instagram/temas.txt` | `ig-plan` |
+| Roteirista | escreve um gancho por fórmula, dá nota de 0 a 100 e monta o roteiro com o tempo de cada fala | `ig-reel` |
+| Legendista | escreve a legenda e confere a janela de 125 caracteres, hashtags (até 5), links e chamada única | `ig-caption` |
+| Revisora OAB | tira travessões e caracteres invisíveis e aponta promessa de resultado, preço ou gratuidade, autoelogio, "especialista", urgência de venda, caso de cliente, CPF, número de processo e telefone | `ig-human` |
+| Triagem | separa os comentários em palavra-chave, lead, dúvida, apoio e ruído, e liga cada um ao tema | `ig-reply` |
+| Atendente de DM | rascunha a resposta pública e o direct só para quem comentou primeiro; nunca envia | `ig-dm` |
+| Arquivista | grava `instagram/leads_instagram.xlsx` e `instagram/conteudo_semana.md` | |
+
+As skills vêm do repositório `instagram-agent-skill` (cópia em `ig_skills/`, licença MIT). O roteiro de cada Reel sai com um briefing para animar o vídeo com os packs do repositório `motion-skills` (`tiktok-video-skills` ou `kinetic-typography-skills`) no Claude Code.
+
+### Como usar
+
+1. Na caixa **Temas da semana**, deixe os cinco temas prontos (Atermação no JEF, Benefício do INSS negado, Busca e apreensão de veículo, BPC/LOAS, Aposentadoria rural) ou escreva outros. Tema fora dessa lista sai com texto genérico e aviso para revisar o conteúdo jurídico.
+2. Na caixa **Comentários**, cole os comentários dos seus posts, um por linha, no formato `@usuario: comentário`. Também dá para salvar em `instagram/comentarios.txt`. Enquanto não houver comentários seus, a caixa mostra um exemplo fictício.
+3. Clique **ABRIR EXPEDIENTE** e aprove na sua mesa. Cada post e cada resposta aparece no balão, **editável**: o que você mudar volta para a Revisora, e se a edição tiver bloqueio (por exemplo "resultado garantido") o balão pergunta de novo.
+4. O que você aprovar vai para **Prontos para você postar ou enviar**, com botão COPIAR. Os botões PLANILHA DE LEADS e ROTEIROS baixam os arquivos.
+
+A caixa "aprovar sozinho o que não tiver alerta" pula o balão só quando a Revisora não apontou nada. A aba **Leads** da planilha acumula os comentários de um expediente para o outro.
+
+### Regras que o andar segue (e que valem para você)
+
+- **Responder só quem chegou primeiro.** Comentou a palavra-chave, contou o caso ou perguntou: recebe resposta. Ninguém recebe direct sem ter escrito antes, e nada é enviado em massa. Mandar mensagem para pessoas encontradas em processos (como as do primeiro andar) seria captação de clientela, vedada pelo Código de Ética da OAB (art. 7º).
+- **Conteúdo informativo.** Sem promessa de resultado, sem valores, gratuidade ou desconto, sem "melhor advogado" e sem "especialista" sem título. Os temas prontos citam prazos e leis (Lei 10.259/2001, Lei 8.213/1991, Lei 8.742/1993, Decreto-Lei 911/1969); confira antes de publicar, porque lei muda.
+- **Sem robôs.** Ferramentas que seguem, curtem ou mandam direct sozinhas violam os termos do Instagram e podem derrubar o perfil. Se quiser automatizar a entrega da palavra-chave, use as ferramentas do próprio Instagram ou de um parceiro oficial da Meta.
+- **LGPD.** Comentários, @ e casos contados são dados pessoais. `comentarios.txt` e a planilha ficam só neste computador e não vão para o GitHub (`.gitignore`). Não peça documentos nos comentários; o rascunho público já orienta a pessoa a não postar dados.
+
 ## Linha de comando
 
 Pela linha de comando dá para filtrar:
@@ -84,5 +118,7 @@ Com a pausa padrão de 1 segundo, mil nomes levam por volta de 20 a 40 minutos. 
 pip install pytest openpyxl requests
 pytest apps/leads_djen/tests
 ```
+
+`tests/test_andar2.py` cobre o segundo andar: nota dos ganchos, revisão OAB/LGPD, triagem dos comentários, o expediente com edição no balão e a API.
 
 Os testes usam respostas reais do DJEN já gravadas em `tests/comunica_cnj/samples/` e não acessam a rede.

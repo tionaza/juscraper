@@ -149,7 +149,8 @@ def fetcher_http(
                 avisar(f"    falha de rede ({exc.__class__.__name__}); tentando de novo em {espera:.0f}s")
             else:
                 if resp.status_code == 200:
-                    return resp.json()
+                    dados: dict[str, Any] = resp.json()
+                    return dados
                 if resp.status_code not in {429, 500, 502, 503, 504} or tentativa == tentativas:
                     raise RuntimeError(f"DJEN respondeu HTTP {resp.status_code}: {resp.text[:300]}")
                 retry_after = resp.headers.get("Retry-After", "")
@@ -242,7 +243,7 @@ class Processo:
         self.tribunal = item.get("siglaTribunal") or self.tribunal
         self.classe = item.get("nomeClasse") or self.classe
         codigo = item.get("codigoClasse")
-        self.codigo_classe = int(codigo) if str(codigo or "").isdigit() else self.codigo_classe
+        self.codigo_classe = int(str(codigo)) if str(codigo or "").isdigit() else self.codigo_classe
         self.orgao = item.get("nomeOrgao") or self.orgao
         if polo:
             self.polos.add(polo)
