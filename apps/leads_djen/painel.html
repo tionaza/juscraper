@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escritório de Leads</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#141a24; --painel:#1c2432; --borda:#3d4c66; --texto:#d7e0ee; --fraco:#8996ab;
+  --verde:#5fe07a; --amarelo:#f4c64e; --vermelho:#ff5a5a; --azul:#6cb6ff; --roxo:#b79cff;
+  --pixel:"Press Start 2P", ui-monospace, monospace; --mono:"VT323", ui-monospace, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--texto);font-family:var(--mono);font-size:20px}
+body{padding:12px 16px 24px;max-width:1400px;margin:0 auto}
+button{font-family:var(--pixel);font-size:10px;color:var(--texto);background:#26324a;border:2px solid var(--borda);
+  padding:8px 10px;cursor:pointer;box-shadow:inset -2px -2px 0 #0008, inset 2px 2px 0 #ffffff14}
+button:hover{border-color:var(--azul)}
+button:disabled{opacity:.4;cursor:default}
+.topo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+h1{font-family:var(--pixel);font-size:14px;margin:0;letter-spacing:1px}
+h1 small{display:block;font-family:var(--mono);font-size:18px;color:var(--fraco);letter-spacing:0;margin-top:6px}
+.controles{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.selo{font-family:var(--pixel);font-size:10px;padding:7px 9px;border:2px solid currentColor}
+label.chk{display:flex;gap:6px;align-items:center;font-size:18px;color:var(--fraco);cursor:pointer}
+.grade{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px}
+@media (max-width:980px){.grade{grid-template-columns:minmax(0,1fr)}}
+.janela{background:var(--painel);border:2px solid var(--borda);box-shadow:4px 4px 0 #0007;min-width:0}
+.janela>.barra{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:#2a3650;
+  font-family:var(--pixel);font-size:9px;letter-spacing:1px;border-bottom:2px solid var(--borda)}
+.janela>.barra i{display:inline-block;width:9px;height:9px;margin-left:4px;background:#566685;border:1px solid #0006}
+.janela>.barra i:last-child{background:#c0504d}
+.escritorio{position:relative;width:100%;aspect-ratio:384/216;overflow:hidden}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+.escritorio canvas{position:absolute;inset:0;width:100%;height:100%}
+.etq{position:absolute;transform:translate(-50%,-100%);text-align:center;pointer-events:none;white-space:nowrap;max-width:20.5%;display:flex;flex-direction:column;align-items:center}
+.etq>div{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.etq .nome{font-family:var(--pixel);font-size:clamp(6px,.75vw,9px);background:#0d1320e6;border:1px solid #5b6b89;padding:3px 5px;color:#e9eef7}
+.etq .est{display:inline-block;margin-top:2px;font-family:var(--pixel);font-size:clamp(5px,.65vw,8px);padding:2px 4px;background:#0d1320e6;border:1px solid currentColor}
+.balao{position:absolute;width:min(46%,330px);background:#fffbe9;color:#1d1d1d;border:3px solid #1d1d1d;padding:10px 12px;
+  box-shadow:4px 4px 0 #0009;font-size:19px;line-height:1.05;display:none;z-index:5}
+.balao:after{content:"";position:absolute;left:28px;bottom:-14px;border:7px solid transparent;border-top-color:#1d1d1d}
+.balao b{display:block;font-family:var(--pixel);font-size:9px;margin-bottom:6px;color:#9b1c1c}
+.balao .acoes{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.balao button{color:#fff}
+.balao .sim{background:#237a3b;border-color:#134d24}
+.balao .nao{background:#9b1c1c;border-color:#5f0f0f}
+.tab{padding:10px 12px}
+.tab .linha{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed #2e3a52}
+.tab .linha span:last-child{color:var(--verde);font-variant-numeric:tabular-nums}
+.barra-prog{height:14px;background:#0d1320;border:2px solid var(--borda);margin:8px 0 4px;position:relative}
+.barra-prog div{height:100%;background:repeating-linear-gradient(90deg,var(--verde) 0 6px,#3fb85a 6px 8px);width:0}
+#ritmo{width:100%;height:70px;image-rendering:pixelated;background:#0d1320;border:2px solid var(--borda);margin-top:6px}
+.leg{font-size:17px;color:var(--fraco)}
+.baixo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;margin-top:12px}
+@media (max-width:980px){.baixo{grid-template-columns:minmax(0,1fr)}}
+.diario{height:260px;overflow:auto;padding:6px 10px;background:#0b0f17;font-size:18px;line-height:1.1}
+.diario .l{white-space:pre-wrap}
+.diario .h{color:#5c6a82}.diario .q{color:var(--azul)}
+.diario .erro{color:var(--vermelho)}.diario .alerta{color:var(--amarelo)}.diario .ok{color:var(--verde)}
+.achados{height:260px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:17px}
+th{position:sticky;top:0;background:#26324a;text-align:left;font-family:var(--pixel);font-size:8px;padding:6px;font-weight:normal}
+td{padding:4px 6px;border-bottom:1px solid #2a3448;vertical-align:top}
+td a{color:var(--azul)}
+.tag{display:inline-block;font-family:var(--pixel);font-size:7px;padding:2px 3px;margin:1px;border:1px solid currentColor}
+.vazio{padding:14px;color:var(--fraco)}
+.aviso{margin-top:12px;font-size:17px;color:var(--fraco)}
+</style>
+</head>
+<body>
+<div class="topo">
+  <h1>ESCRITÓRIO DE LEADS · DJEN<small id="sub">conectando…</small></h1>
+  <div class="controles">
+    <span class="selo" id="fase">…</span>
+    <button id="bPausa">PAUSAR</button>
+    <button id="bParar">PARAR E SALVAR</button>
+    <label class="chk"><input type="checkbox" id="auto"> aprovar lotes sozinho</label>
+    <a id="bBaixar" href="/resultado"><button>BAIXAR PLANILHA</button></a>
+  </div>
+</div>
+
+<div class="grade">
+  <div class="janela">
+    <div class="barra"><span>ANDAR 1 · EQUIPE DE BUSCA</span><span><i></i><i></i><i></i></span></div>
+    <div class="escritorio" id="esc">
+      <canvas id="cv" width="384" height="216"></canvas>
+      <div id="etqs"></div>
+      <div class="balao" id="balao">
+        <b id="bTit">PEDIDO DE APROVAÇÃO</b>
+        <div id="bTxt"></div>
+        <div class="acoes"><button class="sim" id="bSim">APROVAR</button><button class="nao" id="bNao">REJEITAR</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="janela">
+    <div class="barra"><span>TABLERO DE CONTROLE</span><span><i></i><i></i></span></div>
+    <div class="tab">
+      <div class="linha"><span>Leads</span><span id="tLeads">0 / 0</span></div>
+      <div class="barra-prog"><div id="prog"></div></div>
+      <div class="linha"><span>Consultas ao DJEN</span><span id="tCons">0</span></div>
+      <div class="linha"><span>Leads com processo</span><span id="tEnc">0</span></div>
+      <div class="linha"><span>Processos</span><span id="tProc">0</span></div>
+      <div class="linha"><span>Sem advogado</span><span id="tSem">0</span></div>
+      <div class="linha"><span>Juizado Federal</span><span id="tJef">0</span></div>
+      <div class="linha"><span>Busca e apreensão</span><span id="tBa">0</span></div>
+      <div class="linha"><span>Limites / erros</span><span id="tErr">0 / 0</span></div>
+      <div class="linha"><span>Tempo / restante</span><span id="tTempo">–</span></div>
+      <div class="linha"><span>Pausa entre consultas</span><span id="tPausa">–</span></div>
+      <canvas id="ritmo" width="150" height="35"></canvas>
+      <div class="leg">consultas a cada 10 s (últimos 5 min) · <span id="consumo">CONSUMO: –</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="baixo">
+  <div class="janela">
+    <div class="barra"><span>DIÁRIO DO ESCRITÓRIO</span><span><i></i><i></i></span></div>
+    <div class="diario" id="diario"></div>
+  </div>
+  <div class="janela">
+    <div class="barra"><span>ACHADOS (SEM ADVOGADO · JEF · BUSCA E APREENSÃO)</span><span><i></i><i></i></span></div>
+    <div class="achados"><table><thead><tr><th>LEAD</th><th>PROCESSO</th><th>CLASSE</th><th>POLO</th><th>MARCAS</th></tr></thead>
+    <tbody id="achados"></tbody></table><div class="vazio" id="semAchados">Nenhum achado ainda.</div></div>
+  </div>
+</div>
+<p class="aviso">Confira cada processo na consulta do tribunal antes de entrar em contato. Os dados aqui são pessoais (LGPD): o painel só funciona neste computador.</p>
+
+<script>
+"use strict";
+const W = 384, H = 216;
+const cv = document.getElementById("cv"), g = cv.getContext("2d");
+g.imageSmoothingEnabled = false;
+
+// Posições lógicas dos cubículos (pixel do canvas) e aparência de cada agente.
+const CUB = {
+  leitora:     {x:130, y:40,  cabelo:"#3b2416", pele:"#e0a77c", roupa:"#4f7cc4"},
+  pesquisador: {x:214, y:40,  cabelo:"#111",    pele:"#8d5a3b", roupa:"#3f9a5c"},
+  analista:    {x:298, y:40,  cabelo:"#c9462c", pele:"#f1c29c", roupa:"#8b5fc7"},
+  triagem:     {x:172, y:128, cabelo:"#e7c35a", pele:"#f0bf95", roupa:"#c26d2e"},
+  arquivista:  {x:256, y:128, cabelo:"#6b6b6b", pele:"#b57a54", roupa:"#2f6f8f"},
+};
+const MESA = {x:18, y:44};
+const COR = {trabalhando:"#5fe07a", aguardando:"#f4c64e", erro:"#ff5a5a", concluido:"#6cb6ff", ocioso:"#8996ab"};
+const ROT = {trabalhando:"TRABALHANDO", aguardando:"AGUARDANDO", erro:"ERRO / LIMITE", concluido:"CONCLUÍDO", ocioso:"OCIOSO"};
+
+let estado = null, quadro = 0, ultimoLead = 0;
+const pacotes = [];
+
+function r(x, y, w, h, c){ g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }
+
+function fundo(){
+  // parede do fundo
+  r(0, 0, W, 30, "#3a4a5e"); r(0, 26, W, 4, "#2a3546");
+  for (let x = 140; x < W; x += 70){ r(x, 5, 40, 16, "#21324a"); r(x+2, 7, 36, 12, "#7fb2d9"); r(x+2, 7, 36, 4, "#a8d0ee"); r(x+19, 7, 2, 12, "#21324a"); }
+  // relógio
+  r(112, 6, 14, 14, "#e9e4d4"); r(113, 7, 12, 12, "#fffbea"); r(118, 9, 2, 5, "#222"); r(118, 13, 4, 1, "#222");
+  // piso em tacos
+  for (let y = 30; y < H; y += 12) for (let x = 0; x < W; x += 12)
+    r(x, y, 12, 12, ((x + y) / 12) % 2 ? "#2c3546" : "#303a4c");
+  // corredor
+  r(122, 112, W - 122, 12, "#36425a"); r(122, 112, W - 122, 1, "#465472");
+  // sala da diretoria (tapete)
+  r(6, 36, 112, 92, "#3a3462"); r(8, 38, 108, 88, "#443d72");
+  for (let i = 0; i < 6; i++) r(14 + i * 17, 120, 9, 2, "#5a5191");
+  // plaquinha da sala
+  r(20, 32, 76, 9, "#c9b27c"); r(21, 33, 74, 7, "#e3cf98");
+  // canto: arquivo, plantas, bebedouro
+  armario(20, 150); armario(44, 150); planta(80, 156); planta(110, 196); bebedouro(96, 140); planta(360, 196);
+}
+function armario(x, y){ r(x, y, 20, 34, "#7d8796"); r(x+1, y+1, 18, 32, "#9aa4b3"); for (let i = 0; i < 3; i++){ r(x+3, y+4+i*10, 14, 8, "#8a94a3"); r(x+8, y+7+i*10, 4, 2, "#4c5563"); } }
+function planta(x, y){ r(x+2, y+10, 10, 8, "#8a4f2a"); r(x+3, y+10, 8, 2, "#a8653a"); r(x, y, 6, 8, "#2f8a45"); r(x+5, y-4, 6, 12, "#3fae58"); r(x+9, y+1, 5, 8, "#2f8a45"); }
+function bebedouro(x, y){ r(x, y+8, 12, 22, "#cfd6df"); r(x+2, y, 8, 10, "#7fc3f0"); r(x+3, y+1, 3, 6, "#b6e1fb"); r(x+4, y+16, 4, 2, "#5a6473"); }
+
+function pessoa(x, y, a, st, t){
+  const dig = st === "trabalhando" && (t >> 1) % 2;
+  const bob = st === "trabalhando" ? (t >> 2) % 2 : 0;
+  const yy = y + bob;
+  // cadeira
+  r(x-2, y+4, 16, 14, "#24324a"); r(x-1, y+5, 14, 12, "#2f4266");
+  // corpo e cabeça
+  r(x, yy+8, 12, 10, a.roupa); r(x+4, yy+8, 4, 3, "#f3f3f3");
+  r(x+2, yy, 8, 8, a.pele); r(x+1, yy-1, 10, 3, a.cabelo); r(x+1, yy, 2, 4, a.cabelo);
+  if (st === "erro" && (t >> 2) % 2){ r(x-2, yy+1, 3, 7, a.roupa); r(x+11, yy+1, 3, 7, a.roupa); r(x-2, yy, 3, 2, a.pele); r(x+11, yy, 3, 2, a.pele); }
+  r(x+4, yy+4, 1, 1, "#1b1b1b"); r(x+7, yy+4, 1, 1, "#1b1b1b");
+  if (st === "erro") r(x+5, yy+6, 2, 1, "#6b1d1d");
+  if (st === "concluido") { r(x+4, yy+6, 4, 1, "#6b2d1d"); }
+  // braços
+  r(x+(dig ? 12 : 11), yy+11, 4, 3, a.roupa); r(x+(dig ? 15 : 14), yy+12, 2, 2, a.pele);
+  if (st === "ocioso" && (t >> 4) % 3 === 0) { r(x+14, yy+4, 3, 4, "#e9e9e9"); r(x+15, yy+5, 1, 2, "#7a3f1f"); } // café
+}
+
+function cubiculo(id, ag, t){
+  const c = CUB[id], x = c.x, y = c.y, w = 76, h = 64, st = ag ? ag.estado : "ocioso";
+  // piso interno
+  r(x+4, y+16, w-8, h-16, "#323d52");
+  // divisórias: fundo e laterais
+  r(x, y, w, 4, "#dfe3ea"); r(x, y+4, w, 14, "#b7bfcb"); r(x, y+17, w, 1, "#8f98a6");
+  r(x, y, 4, h, "#c8ced8"); r(x+w-4, y, 4, h, "#c8ced8"); r(x+3, y+4, 1, h-4, "#9aa3b1"); r(x+w-4, y+4, 1, h-4, "#9aa3b1");
+  r(x, y+h-3, 4, 3, "#8f98a6"); r(x+w-4, y+h-3, 4, 3, "#8f98a6");
+  // papéis presos na divisória
+  r(x+10, y+6, 7, 8, "#f3f0dc"); r(x+11, y+8, 5, 1, "#999"); r(x+11, y+10, 4, 1, "#999");
+  r(x+20, y+7, 6, 6, "#f6e27a");
+  // luz de status na quina
+  const piscar = (st === "erro" || st === "aguardando") && (t >> 2) % 2 === 0;
+  r(x+w-12, y+6, 6, 6, "#1b2230"); r(x+w-11, y+7, 4, 4, piscar ? "#1b2230" : COR[st]);
+  // pessoa atrás da mesa
+  pessoa(x+18, y+20, c, st, t);
+  // mesa
+  r(x+8, y+36, w-16, 4, "#c98447"); r(x+8, y+40, w-16, 9, "#9b5c2c"); r(x+w-24, y+41, 12, 8, "#87501f"); r(x+w-20, y+44, 4, 1, "#d9a066");
+  // monitor
+  r(x+40, y+22, 22, 14, "#1d2230"); r(x+42, y+24, 18, 10, tela(st));
+  if (st === "trabalhando"){ for (let i = 0; i < 4; i++){ const len = 4 + ((t + i * 3 + id.length) % 11); r(x+43, y+25+i*2, Math.min(len, 16), 1, "#b8ffc6"); } }
+  if (st === "erro" && (t >> 2) % 2){ r(x+50, y+25, 2, 5, "#fff"); r(x+50, y+31, 2, 2, "#fff"); }
+  if (st === "aguardando"){ const p = (t >> 2) % 3; for (let i = 0; i <= p; i++) r(x+46+i*4, y+29, 2, 2, "#3b2c00"); }
+  r(x+49, y+36, 4, 1, "#11151f");
+  // teclado e caneca
+  r(x+22, y+37, 14, 2, "#d7dbe2"); r(x+14, y+35, 4, 4, "#e45d5d");
+  // pilha de papel (feitos)
+  const pilha = Math.min(ag ? ag.feitos : 0, 40);
+  for (let i = 0; i < Math.ceil(pilha / 8); i++) r(x+11, y+33-i, 8, 1, i % 2 ? "#f3f3f3" : "#dcdcdc");
+}
+function tela(st){ return {trabalhando:"#1f6b35", aguardando:"#c79a24", erro:"#a32424", concluido:"#2f5e94", ocioso:"#2a3242"}[st]; }
+
+function mesaDiretoria(t){
+  const x = MESA.x, y = MESA.y, pend = estado && estado.aprovacao;
+  // estante
+  r(x+70, y+4, 22, 30, "#6e4523"); for (let i = 0; i < 3; i++){ r(x+72, y+7+i*9, 18, 6, "#4a2d14"); r(x+73, y+7+i*9, 3, 6, "#c0392b"); r(x+77, y+8+i*9, 3, 5, "#2e86c1"); r(x+81, y+7+i*9, 3, 6, "#27ae60"); }
+  pessoa(x+30, y+22, {cabelo:"#2a1a10", pele:"#c98e66", roupa:"#2b2f3a"}, pend ? "aguardando" : (estado && estado.fase === "rodando" ? "ocioso" : "concluido"), t);
+  r(x+31, y+31, 10, 2, "#9b1c1c"); // gravata
+  r(x+10, y+42, 64, 5, "#b87638"); r(x+10, y+47, 64, 16, "#8a5025"); r(x+14, y+51, 56, 1, "#6f3f1c");
+  r(x+18, y+38, 14, 5, "#cfd3da"); r(x+19, y+39, 12, 3, "#7fb2d9"); // notebook
+  r(x+52, y+40, 10, 3, "#f3f0dc"); r(x+56, y+39, 2, 2, "#2c2c2c"); // papéis e carimbo
+  if (pend && (t >> 2) % 2){ r(x+35, y+4, 4, 9, "#ff5a5a"); r(x+35, y+15, 4, 4, "#ff5a5a"); }
+}
+
+function desenharPacotes(){
+  for (let i = pacotes.length - 1; i >= 0; i--){
+    const p = pacotes[i]; p.t += 0.018;
+    if (p.t >= 1){ pacotes.splice(i, 1); continue; }
+    const rota = p.rota, seg = Math.min(Math.floor(p.t * (rota.length - 1)), rota.length - 2), k = p.t * (rota.length - 1) - seg;
+    const a = rota[seg], b = rota[seg + 1], px = a[0] + (b[0] - a[0]) * k, py = a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * 6;
+    r(px+1, py+7, 6, 2, "#0006"); r(px, py, 7, 6, "#f8f8f0"); r(px+1, py+2, 5, 1, "#9aa"); r(px+1, py+4, 3, 1, "#9aa");
+    if (p.marca) r(px+5, py-1, 3, 3, p.marca);
+  }
+}
+function centro(id){ const c = CUB[id]; return [c.x + 34, c.y + 50]; }
+function novoPacote(marca){
+  pacotes.push({t:0, marca, rota:[centro("leitora"), centro("pesquisador"), centro("analista"), [300,118], centro("triagem"), [250,118], centro("arquivista")]});
+}
+
+function desenhar(){
+  quadro++;
+  const t = quadro;
+  g.clearRect(0, 0, W, H);
+  fundo();
+  mesaDiretoria(t);
+  const ags = {};
+  if (estado) for (const a of estado.agentes) ags[a.id] = a;
+  for (const id of Object.keys(CUB)) cubiculo(id, ags[id], t);
+  desenharPacotes();
+}
+
+// ---- rótulos e balão em HTML, por cima do canvas (texto nítido)
+const etqs = document.getElementById("etqs");
+function rotulos(){
+  if (!estado) return;
+  const html = [`<div class="etq" style="left:${(MESA.x+40)/W*100}%;top:${(MESA.y-0)/H*100}%"><div class="nome">SUA MESA</div>
+    <div class="est" style="color:${estado.aprovacao ? COR.erro : COR.ocioso}">${estado.aprovacao ? "ESPERANDO VOCÊ" : "DIRETORIA"}</div></div>`];
+  for (const a of estado.agentes){
+    const c = CUB[a.id];
+    html.push(`<div class="etq" style="left:${(c.x+38)/W*100}%;top:${(c.y+1)/H*100}%" title="${esc(a.papel)}">
+      <div class="nome">${esc(a.nome.toUpperCase())}</div>
+      <div class="est" style="color:${COR[a.estado]}">[${esc(tarefaCurta(a))}]</div></div>`);
+  }
+  etqs.innerHTML = html.join("");
+}
+function tarefaCurta(a){ const t = a.tarefa || ROT[a.estado]; return t.length > 26 ? t.slice(0, 25) + "…" : t; }
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+const balao = document.getElementById("balao");
+let pedidoAtual = null;
+function mostrarBalao(){
+  const p = estado && estado.aprovacao;
+  if (!p){ balao.style.display = "none"; pedidoAtual = null; return; }
+  if (pedidoAtual === p.id) return;
+  pedidoAtual = p.id;
+  document.getElementById("bTit").textContent = "PEDIDO: " + p.titulo.toUpperCase();
+  document.getElementById("bTxt").textContent = p.texto;
+  document.getElementById("bSim").textContent = p.aprovar.toUpperCase();
+  document.getElementById("bNao").textContent = p.rejeitar.toUpperCase();
+  balao.style.left = "3%"; balao.style.top = "2%"; balao.style.display = "block";
+}
+async function decidir(aprovar){
+  if (!pedidoAtual) return;
+  await post("/api/decisao", {id: pedidoAtual, aprovar});
+  balao.style.display = "none";
+}
+document.getElementById("bSim").onclick = () => decidir(true);
+document.getElementById("bNao").onclick = () => decidir(false);
+
+// ---- painel lateral, diário, achados
+const $ = id => document.getElementById(id);
+function tempo(s){ if (s == null) return "–"; s = Math.round(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return (h ? h + "h" : "") + String(m).padStart(h ? 2 : 1, "0") + "m" + String(x).padStart(2, "0") + "s"; }
+const FASE = {preparando:["PREPARANDO","var(--fraco)"], aguardando_aprovacao:["AGUARDANDO VOCÊ","var(--amarelo)"], rodando:["OPERANDO","var(--verde)"],
+  pausado:["PAUSADO","var(--amarelo)"], concluido:["CONCLUÍDO","var(--azul)"], parado:["PARADO","var(--amarelo)"], erro:["ERRO","var(--vermelho)"]};
+
+function atualizarPainel(){
+  const e = estado, c = e.contagem;
+  const [rot, cor] = FASE[e.fase] || [e.fase, "var(--texto)"];
+  $("fase").textContent = rot; $("fase").style.color = cor;
+  $("sub").textContent = `lista: ${e.arquivo}`;
+  $("tLeads").textContent = `${e.lead_atual} / ${e.total_leads}`;
+  $("prog").style.width = (e.total_leads ? e.lead_atual / e.total_leads * 100 : 0) + "%";
+  $("tCons").textContent = e.consultas; $("tEnc").textContent = c.encontrados; $("tProc").textContent = c.processos;
+  $("tSem").textContent = c.sem_advogado; $("tJef").textContent = c.jef; $("tBa").textContent = c.busca_apreensao;
+  $("tErr").textContent = `${e.limites} / ${e.erros}`;
+  $("tErr").style.color = e.limites || e.erros ? "var(--amarelo)" : "";
+  $("tTempo").textContent = `${tempo(e.decorrido)} / ${tempo(e.eta)}`;
+  $("tPausa").textContent = e.pausa + " s";
+  const ativo = ["rodando", "aguardando_aprovacao", "pausado"].includes(e.fase);
+  $("bPausa").disabled = !ativo || e.fase === "aguardando_aprovacao"; $("bParar").disabled = !ativo;
+  $("bPausa").textContent = e.fase === "pausado" ? "RETOMAR" : "PAUSAR";
+  $("auto").checked = e.lote_auto;
+  $("bBaixar").style.pointerEvents = e.saida ? "" : "none"; $("bBaixar").style.opacity = e.saida ? 1 : .4;
+  // ritmo
+  const rc = $("ritmo"), rg = rc.getContext("2d"), mx = Math.max(4, ...e.ritmo);
+  rg.fillStyle = "#0d1320"; rg.fillRect(0, 0, rc.width, rc.height);
+  rg.fillStyle = "#1e2a40"; for (let y = 5; y < rc.height; y += 10) rg.fillRect(0, y, rc.width, 1);
+  e.ritmo.forEach((v, i) => { const h = Math.round(v / mx * (rc.height - 4)); rg.fillStyle = i === e.ritmo.length - 1 ? "#f4c64e" : "#5fe07a"; rg.fillRect(i * 5, rc.height - h, 4, h); });
+  const porMin = e.ritmo.slice(-6).reduce((a, b) => a + b, 0);
+  $("consumo").textContent = "CONSUMO: " + (e.limites > 5 ? "ALTO (DJEN LIMITANDO)" : porMin > 50 ? "MÉDIO" : "BAIXO") + ` · ${porMin}/min`;
+  // diário
+  const d = $("diario"), noFim = d.scrollTop + d.clientHeight >= d.scrollHeight - 20;
+  d.innerHTML = e.log.map(l => `<div class="l ${l.nivel}"><span class="h">${l.hora}</span> <span class="q">${esc(l.quem)}:</span> ${esc(l.texto)}</div>`).join("");
+  if (noFim) d.scrollTop = d.scrollHeight;
+  // achados
+  $("semAchados").style.display = e.achados.length ? "none" : "";
+  $("achados").innerHTML = e.achados.map(a => `<tr><td>${esc(a.lead_nome)}</td>
+    <td>${a.link_ultima_comunicacao ? `<a href="${esc(a.link_ultima_comunicacao)}" target="_blank" rel="noopener">${esc(a.processo)}</a>` : esc(a.processo)}<br><span class="leg">${esc(a.tribunal)} · ${esc(a.ultima_comunicacao)}</span></td>
+    <td>${esc(a.classe)}</td><td>${esc(a.polo_do_lead)}</td>
+    <td>${a.sem_advogado === "SIM" ? '<span class="tag" style="color:var(--verde)">SEM ADV</span>' : ""}${a.juizado_federal === "SIM" ? '<span class="tag" style="color:var(--azul)">JEF</span>' : ""}${a.busca_e_apreensao === "SIM" ? '<span class="tag" style="color:var(--roxo)">B&amp;A</span>' : ""}</td></tr>`).join("");
+}
+
+async function post(url, corpo){
+  try { await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(corpo)}); } catch (_) {}
+  puxar();
+}
+$("bPausa").onclick = () => post("/api/controle", {acao: estado && estado.fase === "pausado" ? "retomar" : "pausar"});
+$("bParar").onclick = () => post("/api/controle", {acao: "parar"});
+$("auto").onchange = ev => post("/api/controle", {acao: "lote_auto", valor: ev.target.checked});
+
+async function puxar(){
+  try {
+    const resp = await fetch("/api/estado", {cache: "no-store"});
+    const novo = await resp.json();
+    if (estado && novo.lead_atual > ultimoLead){
+      for (let i = 0; i < Math.min(novo.lead_atual - ultimoLead, 3); i++)
+        novoPacote(novo.contagem.sem_advogado > estado.contagem.sem_advogado ? "#5fe07a" : null);
+    }
+    ultimoLead = novo.lead_atual;
+    estado = novo;
+    rotulos(); mostrarBalao(); atualizarPainel();
+  } catch (_) {
+    $("fase").textContent = "SEM CONEXÃO"; $("fase").style.color = "var(--vermelho)";
+    $("sub").textContent = "o programa foi fechado? rode executar_painel.bat de novo";
+  }
+}
+setInterval(puxar, 1000); puxar();
+let ultimo = 0;
+(function loop(ts){ if (ts - ultimo > 110){ ultimo = ts; desenhar(); } requestAnimationFrame(loop); })(0);
+</script>
+</body>
+</html>
