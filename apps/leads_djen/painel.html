@@ -65,12 +65,35 @@ table{width:100%;border-collapse:collapse;font-size:17px}
 th{position:sticky;top:0;background:#26324a;text-align:left;font-family:var(--pixel);font-size:8px;padding:6px;font-weight:normal}
 td{padding:4px 6px;border-bottom:1px solid #2a3448;vertical-align:top}
 td a{color:var(--azul)}
-.tag{display:inline-block;font-family:var(--pixel);font-size:7px;padding:2px 3px;margin:1px;border:1px solid currentColor}
+.tag{display:inline-block;font-family:var(--pixel);font-size:7px;padding:2px 3px;margin:1px;border:1px solid currentColor;white-space:nowrap}
 .vazio{padding:14px;color:var(--fraco)}
 .aviso{margin-top:12px;font-size:17px;color:var(--fraco)}
+.oculto{display:none!important}
+.andares{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.andares button{font-size:9px}
+.andares button.ativo{background:#3b4f78;border-color:var(--amarelo);color:#fff}
+.balao.largo{width:min(94%,560px);max-height:96%;overflow:auto}
+.balao textarea{width:100%;min-height:150px;font-family:var(--mono);font-size:18px;line-height:1.05;border:2px solid #1d1d1d;
+  background:#fff;color:#1d1d1d;padding:6px;margin-top:6px;resize:vertical}
+.balao .nota{font-size:16px;color:#5b4a1d;margin-top:4px}
+.entrada{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;padding:10px}
+@media (max-width:980px){.entrada{grid-template-columns:minmax(0,1fr)}}
+.entrada label{display:block;font-family:var(--pixel);font-size:8px;color:var(--fraco);margin-bottom:6px}
+.entrada textarea{width:100%;height:150px;background:#0b0f17;color:var(--texto);border:2px solid var(--borda);
+  font-family:var(--mono);font-size:18px;padding:6px;resize:vertical}
+.prontos{height:300px;overflow:auto;padding:6px 10px}
+.pronto{border:1px dashed var(--borda);padding:6px 8px;margin-bottom:8px;background:#151c29}
+.pronto b{font-family:var(--pixel);font-size:8px;color:var(--amarelo)}
+.pronto pre{white-space:pre-wrap;font-family:var(--mono);font-size:17px;margin:6px 0;color:var(--texto)}
+.pronto button{font-size:8px;padding:5px 7px}
 </style>
 </head>
 <body>
+<div class="andares">
+  <button id="nav1" data-andar="1">▲ ANDAR 1 · BUSCA NO DJEN</button>
+  <button id="nav2" data-andar="2">▲ ANDAR 2 · CAPTAÇÃO NO INSTAGRAM</button>
+</div>
+<section id="andar1">
 <div class="topo">
   <h1>ESCRITÓRIO DE LEADS · DJEN<small id="sub">conectando…</small></h1>
   <div class="controles">
@@ -128,12 +151,97 @@ td a{color:var(--azul)}
   </div>
 </div>
 <p class="aviso">Confira cada processo na consulta do tribunal antes de entrar em contato. Os dados aqui são pessoais (LGPD): o painel só funciona neste computador.</p>
+</section>
+
+<section id="andar2" class="oculto">
+<div class="topo">
+  <h1>ESCRITÓRIO DE LEADS · INSTAGRAM<small id="sub2">conectando…</small></h1>
+  <div class="controles">
+    <span class="selo" id="fase2">…</span>
+    <button id="b2Iniciar">ABRIR EXPEDIENTE</button>
+    <button id="b2Parar">PARAR E SALVAR</button>
+    <label class="chk" title="Só vale para rascunhos sem nenhum alerta da Revisora OAB"><input type="checkbox" id="auto2"> aprovar sozinho o que não tiver alerta</label>
+    <a id="b2Planilha" href="/andar2/planilha"><button>PLANILHA DE LEADS</button></a>
+    <a id="b2Roteiros" href="/andar2/roteiros"><button>ROTEIROS</button></a>
+  </div>
+</div>
+
+<div class="grade">
+  <div class="janela">
+    <div class="barra"><span>ANDAR 2 · EQUIPE DE CAPTAÇÃO</span><span><i></i><i></i><i></i></span></div>
+    <div class="escritorio" id="esc2">
+      <canvas id="cv2" width="384" height="216"></canvas>
+      <div id="etqs2"></div>
+      <div class="balao largo" id="balao2">
+        <b id="b2Tit">PEDIDO DE APROVAÇÃO</b>
+        <div id="b2Txt"></div>
+        <textarea id="b2Rasc" class="oculto" spellcheck="true"></textarea>
+        <div class="nota" id="b2Nota">Você pode editar o texto antes de aprovar. A Revisora confere de novo o que mudar.</div>
+        <div class="acoes"><button class="sim" id="b2Sim">APROVAR</button><button class="nao" id="b2Nao">REJEITAR</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="janela">
+    <div class="barra"><span>TABLERO DE CONTROLE</span><span><i></i><i></i></span></div>
+    <div class="tab">
+      <div class="linha"><span>Itens do expediente</span><span id="t2Itens">0 / 0</span></div>
+      <div class="barra-prog"><div id="prog2"></div></div>
+      <div class="linha"><span>Posts na pauta</span><span id="t2Posts">0</span></div>
+      <div class="linha"><span>Ganchos testados</span><span id="t2Ganchos">0</span></div>
+      <div class="linha"><span>Nota média dos ganchos</span><span id="t2Nota">–</span></div>
+      <div class="linha"><span>Alertas da Revisora OAB</span><span id="t2Oab">0</span></div>
+      <div class="linha"><span>Comentários triados</span><span id="t2Com">0</span></div>
+      <div class="linha"><span>Leads (pediram ou contaram o caso)</span><span id="t2Leads">0</span></div>
+      <div class="linha"><span>Dúvidas (viram Reel)</span><span id="t2Duv">0</span></div>
+      <div class="linha"><span>Aprovados / rejeitados</span><span id="t2Apr">0 / 0</span></div>
+      <div class="linha"><span>Tempo</span><span id="t2Tempo">–</span></div>
+      <p class="leg">O andar não entra no Instagram: não faz login, não lê o feed, não publica e não manda mensagem. Ele escreve; você aprova, copia e posta.</p>
+    </div>
+  </div>
+</div>
+
+<div class="janela" style="margin-top:12px">
+  <div class="barra"><span>ENTRADA DO EXPEDIENTE</span><span><i></i><i></i></span></div>
+  <div class="entrada">
+    <div><label for="temas2">TEMAS DA SEMANA (UM POR LINHA)</label><textarea id="temas2" spellcheck="false"></textarea></div>
+    <div><label for="com2">COMENTÁRIOS DOS SEUS POSTS, COLADOS À MÃO (@USUARIO: COMENTÁRIO) <span id="origem2"></span></label><textarea id="com2" spellcheck="false" placeholder="@maria.souza: o INSS negou meu auxílio, o que eu faço?"></textarea></div>
+  </div>
+</div>
+
+<div class="baixo">
+  <div class="janela">
+    <div class="barra"><span>DIÁRIO DO ANDAR 2</span><span><i></i><i></i></span></div>
+    <div class="diario" id="diario2"></div>
+  </div>
+  <div class="janela">
+    <div class="barra"><span>PAUTA DA SEMANA</span><span><i></i><i></i></span></div>
+    <div class="achados"><table><thead><tr><th>DIA</th><th>FORMATO</th><th>TEMA</th><th>GANCHO</th><th>NOTA</th><th>STATUS</th></tr></thead>
+    <tbody id="pauta2"></tbody></table><div class="vazio" id="semPauta2">Abra o expediente para montar a pauta.</div></div>
+  </div>
+</div>
+
+<div class="baixo">
+  <div class="janela">
+    <div class="barra"><span>LEADS DO INSTAGRAM</span><span><i></i><i></i></span></div>
+    <div class="achados"><table><thead><tr><th>QUEM</th><th>CATEGORIA</th><th>COMENTÁRIO</th><th>STATUS</th></tr></thead>
+    <tbody id="leads2"></tbody></table><div class="vazio" id="semLeads2">Nenhum comentário triado ainda.</div></div>
+  </div>
+  <div class="janela">
+    <div class="barra"><span>PRONTOS PARA VOCÊ POSTAR OU ENVIAR</span><span><i></i><i></i></span></div>
+    <div class="prontos" id="prontos2"><div class="vazio">O que você aprovar aparece aqui, pronto para copiar.</div></div>
+  </div>
+</div>
+<p class="aviso">Regras do jogo: responda só quem comentou ou escreveu primeiro, nunca mande mensagem em massa para quem não pediu, e não use robôs de curtir, seguir ou mandar direct (os termos do Instagram proíbem automação e coleta de dados). Publicidade da advocacia segue o Provimento 205/2021 da OAB: conteúdo informativo, sem promessa de resultado, sem preço ou gratuidade e sem autoengrandecimento. Comentários e nomes são dados pessoais (LGPD): ficam só neste computador.</p>
+</section>
 
 <script>
 "use strict";
 const W = 384, H = 216;
-const cv = document.getElementById("cv"), g = cv.getContext("2d");
-g.imageSmoothingEnabled = false;
+const cv = document.getElementById("cv"), g1 = cv.getContext("2d");
+const cv2 = document.getElementById("cv2"), g2 = cv2.getContext("2d");
+let g = g1;
+g1.imageSmoothingEnabled = false; g2.imageSmoothingEnabled = false;
 
 // Posições lógicas dos cubículos (pixel do canvas) e aparência de cada agente.
 const CUB = {
@@ -193,8 +301,8 @@ function pessoa(x, y, a, st, t){
   if (st === "ocioso" && (t >> 4) % 3 === 0) { r(x+14, yy+4, 3, 4, "#e9e9e9"); r(x+15, yy+5, 1, 2, "#7a3f1f"); } // café
 }
 
-function cubiculo(id, ag, t){
-  const c = CUB[id], x = c.x, y = c.y, w = 76, h = 64, st = ag ? ag.estado : "ocioso";
+function cubiculo(id, ag, t, c = CUB[id]){
+  const x = c.x, y = c.y, w = 76, h = 64, st = ag ? ag.estado : "ocioso";
   // piso interno
   r(x+4, y+16, w-8, h-16, "#323d52");
   // divisórias: fundo e laterais
@@ -225,11 +333,11 @@ function cubiculo(id, ag, t){
 }
 function tela(st){ return {trabalhando:"#1f6b35", aguardando:"#c79a24", erro:"#a32424", concluido:"#2f5e94", ocioso:"#2a3242"}[st]; }
 
-function mesaDiretoria(t){
-  const x = MESA.x, y = MESA.y, pend = estado && estado.aprovacao;
+function mesaDiretoria(t, est = estado){
+  const x = MESA.x, y = MESA.y, pend = est && est.aprovacao;
   // estante
   r(x+70, y+4, 22, 30, "#6e4523"); for (let i = 0; i < 3; i++){ r(x+72, y+7+i*9, 18, 6, "#4a2d14"); r(x+73, y+7+i*9, 3, 6, "#c0392b"); r(x+77, y+8+i*9, 3, 5, "#2e86c1"); r(x+81, y+7+i*9, 3, 6, "#27ae60"); }
-  pessoa(x+30, y+22, {cabelo:"#2a1a10", pele:"#c98e66", roupa:"#2b2f3a"}, pend ? "aguardando" : (estado && estado.fase === "rodando" ? "ocioso" : "concluido"), t);
+  pessoa(x+30, y+22, {cabelo:"#2a1a10", pele:"#c98e66", roupa:"#2b2f3a"}, pend ? "aguardando" : (est && est.fase === "rodando" ? "ocioso" : "concluido"), t);
   r(x+31, y+31, 10, 2, "#9b1c1c"); // gravata
   r(x+10, y+42, 64, 5, "#b87638"); r(x+10, y+47, 64, 16, "#8a5025"); r(x+14, y+51, 56, 1, "#6f3f1c");
   r(x+18, y+38, 14, 5, "#cfd3da"); r(x+19, y+39, 12, 3, "#7fb2d9"); // notebook
@@ -237,10 +345,10 @@ function mesaDiretoria(t){
   if (pend && (t >> 2) % 2){ r(x+35, y+4, 4, 9, "#ff5a5a"); r(x+35, y+15, 4, 4, "#ff5a5a"); }
 }
 
-function desenharPacotes(){
-  for (let i = pacotes.length - 1; i >= 0; i--){
-    const p = pacotes[i]; p.t += 0.018;
-    if (p.t >= 1){ pacotes.splice(i, 1); continue; }
+function desenharPacotes(lista = pacotes){
+  for (let i = lista.length - 1; i >= 0; i--){
+    const p = lista[i]; p.t += 0.018;
+    if (p.t >= 1){ lista.splice(i, 1); continue; }
     const rota = p.rota, seg = Math.min(Math.floor(p.t * (rota.length - 1)), rota.length - 2), k = p.t * (rota.length - 1) - seg;
     const a = rota[seg], b = rota[seg + 1], px = a[0] + (b[0] - a[0]) * k, py = a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * 6;
     r(px+1, py+7, 6, 2, "#0006"); r(px, py, 7, 6, "#f8f8f0"); r(px+1, py+2, 5, 1, "#9aa"); r(px+1, py+4, 3, 1, "#9aa");
@@ -305,7 +413,7 @@ document.getElementById("bNao").onclick = () => decidir(false);
 // ---- painel lateral, diário, achados
 const $ = id => document.getElementById(id);
 function tempo(s){ if (s == null) return "–"; s = Math.round(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return (h ? h + "h" : "") + String(m).padStart(h ? 2 : 1, "0") + "m" + String(x).padStart(2, "0") + "s"; }
-const FASE = {preparando:["PREPARANDO","var(--fraco)"], aguardando_aprovacao:["AGUARDANDO VOCÊ","var(--amarelo)"], rodando:["OPERANDO","var(--verde)"],
+const FASE = {preparando:["PREPARANDO","var(--fraco)"], pronto:["PRONTO","var(--fraco)"], sem_lista:["SEM LISTA","var(--fraco)"], aguardando_aprovacao:["AGUARDANDO VOCÊ","var(--amarelo)"], rodando:["OPERANDO","var(--verde)"],
   pausado:["PAUSADO","var(--amarelo)"], concluido:["CONCLUÍDO","var(--azul)"], parado:["PARADO","var(--amarelo)"], erro:["ERRO","var(--vermelho)"]};
 
 function atualizarPainel(){
@@ -369,9 +477,198 @@ async function puxar(){
     $("sub").textContent = "o programa foi fechado? rode executar_painel.bat de novo";
   }
 }
+// =========================================================================== ANDAR 2 · INSTAGRAM
+const CUB2 = {
+  pauteira:      {x:130, y:40,  cabelo:"#5a2d82", pele:"#f0c09a", roupa:"#d0577b"},
+  roteirista:    {x:214, y:40,  cabelo:"#111",    pele:"#a8714c", roupa:"#2f8f86"},
+  legendista:    {x:298, y:40,  cabelo:"#d9b24a", pele:"#f3cfae", roupa:"#6a6fd1"},
+  triagem_ig:    {x:130, y:128, cabelo:"#7a3b1d", pele:"#d39a72", roupa:"#c9832e"},
+  atendente:     {x:214, y:128, cabelo:"#2b2b2b", pele:"#7d4e32", roupa:"#3d9a58"},
+  arquivista_ig: {x:298, y:128, cabelo:"#9a9a9a", pele:"#e7b48c", roupa:"#2f6f8f"},
+  revisora:      {x:22,  y:140, cabelo:"#b33a2a", pele:"#f1c29c", roupa:"#26324a"},
+};
+let estado2 = null, ultimoItem2 = 0, andar = 1;
+const pacotes2 = [];
+
+function fundo2(){
+  r(0, 0, W, 30, "#4a3d62"); r(0, 26, W, 4, "#352b48");
+  for (let x = 140; x < W; x += 70){ r(x, 5, 40, 16, "#2c2140"); r(x+2, 7, 36, 12, "#f2a65a"); r(x+2, 7, 36, 4, "#f7d08a"); r(x+2, 15, 36, 4, "#c2607a"); r(x+19, 7, 2, 12, "#2c2140"); }
+  // quadro com câmera e coração (sem marca de ninguém)
+  r(104, 5, 30, 18, "#e9e4d4"); r(105, 6, 28, 16, "#fffbea");
+  r(108, 10, 12, 9, "#3a3a4a"); r(111, 12, 6, 5, "#9fd3f5"); r(116, 8, 3, 2, "#3a3a4a");
+  r(123, 11, 3, 3, "#e0446a"); r(127, 11, 3, 3, "#e0446a"); r(123, 13, 7, 3, "#e0446a"); r(124, 16, 5, 2, "#e0446a"); r(126, 18, 1, 1, "#e0446a");
+  for (let y = 30; y < H; y += 12) for (let x = 0; x < W; x += 12)
+    r(x, y, 12, 12, ((x + y) / 12) % 2 ? "#33304a" : "#3a3652");
+  r(122, 112, W - 122, 12, "#45405f"); r(122, 112, W - 122, 1, "#57517a");
+  r(6, 36, 112, 92, "#2e4a52"); r(8, 38, 108, 88, "#355a63");
+  for (let i = 0; i < 6; i++) r(14 + i * 17, 120, 9, 2, "#4c7c86");
+  r(20, 32, 76, 9, "#c9b27c"); r(21, 33, 74, 7, "#e3cf98");
+  // ring light e tripé entre a Revisora e a Triagem
+  r(106, 146, 14, 14, "#fff6c9"); r(109, 149, 8, 8, "#3a3652"); r(112, 160, 2, 30, "#22202e");
+  r(106, 190, 14, 2, "#22202e"); r(106, 192, 2, 6, "#22202e"); r(118, 192, 2, 6, "#22202e");
+  planta(360, 196);
+}
+function centro2(id){ const c = CUB2[id]; return [c.x + 34, c.y + 50]; }
+function novoPacote2(comentario){
+  const rota = comentario
+    ? [centro2("triagem_ig"), centro2("atendente"), [170,124], centro2("revisora"), [58,100]]
+    : [centro2("pauteira"), centro2("roteirista"), centro2("legendista"), [330,118], [140,118], centro2("revisora"), [58,100]];
+  pacotes2.push({t:0, marca: comentario ? "#e0446a" : "#f4c64e", rota});
+}
+function desenhar2(){
+  quadro++;
+  const t = quadro;
+  g.clearRect(0, 0, W, H);
+  fundo2();
+  mesaDiretoria(t, estado2);
+  const ags = {};
+  if (estado2) for (const a of estado2.agentes) ags[a.id] = a;
+  for (const id of Object.keys(CUB2)) cubiculo(id, ags[id], t, CUB2[id]);
+  desenharPacotes(pacotes2);
+}
+
+const etqs2 = $("etqs2");
+function rotulos2(){
+  if (!estado2) return;
+  const html = [`<div class="etq" style="left:${(MESA.x+40)/W*100}%;top:${MESA.y/H*100}%"><div class="nome">SUA MESA</div>
+    <div class="est" style="color:${estado2.aprovacao ? COR.erro : COR.ocioso}">${estado2.aprovacao ? "ESPERANDO VOCÊ" : "DIRETORIA"}</div></div>`];
+  for (const a of estado2.agentes){
+    const c = CUB2[a.id]; if (!c) continue;
+    html.push(`<div class="etq" style="left:${(c.x+38)/W*100}%;top:${(c.y+1)/H*100}%" title="${esc(a.papel)}">
+      <div class="nome">${esc(a.nome.toUpperCase())}</div>
+      <div class="est" style="color:${COR[a.estado]}">[${esc(tarefaCurta(a))}]</div></div>`);
+  }
+  etqs2.innerHTML = html.join("");
+}
+
+const balao2 = $("balao2");
+let pedido2 = null;
+function mostrarBalao2(){
+  const p = estado2 && estado2.aprovacao;
+  if (!p){ balao2.style.display = "none"; pedido2 = null; return; }
+  if (pedido2 === p.id) return;
+  pedido2 = p.id;
+  $("b2Tit").textContent = "PEDIDO: " + p.titulo.toUpperCase();
+  $("b2Txt").textContent = p.texto;
+  const tem = typeof p.rascunho === "string";
+  $("b2Rasc").classList.toggle("oculto", !tem); $("b2Nota").classList.toggle("oculto", !tem);
+  if (tem) $("b2Rasc").value = p.rascunho;
+  $("b2Sim").textContent = p.aprovar.toUpperCase(); $("b2Nao").textContent = p.rejeitar.toUpperCase();
+  balao2.style.left = "3%"; balao2.style.top = "2%"; balao2.style.display = "block";
+}
+async function decidir2(aprovar){
+  if (!pedido2) return;
+  const corpo = {id: pedido2, aprovar};
+  if (!$("b2Rasc").classList.contains("oculto")) corpo.texto = $("b2Rasc").value;
+  balao2.style.display = "none";
+  await post2("/api/andar2/decisao", corpo);
+}
+$("b2Sim").onclick = () => decidir2(true);
+$("b2Nao").onclick = () => decidir2(false);
+
+let temasSujo = false, comSujo = false;
+$("temas2").oninput = () => { temasSujo = true; };
+$("com2").oninput = () => { comSujo = true; };
+const STATUS_COR = {"aprovado":"var(--verde)", "pronto para enviar":"var(--verde)", "rejeitado":"var(--vermelho)",
+  "na sua mesa":"var(--amarelo)", "curtir":"var(--azul)", "ignorar":"var(--fraco)"};
+const CAT_COR = {"LEAD":"var(--verde)", "PALAVRA-CHAVE":"var(--amarelo)", "DÚVIDA":"var(--azul)", "APOIO":"var(--fraco)", "RUÍDO":"var(--vermelho)", "OUTRO":"var(--fraco)"};
+let prontosAssinatura = "";
+
+function atualizarPainel2(){
+  const e = estado2, c = e.contagem, x = e.extra || {};
+  const [rot, cor] = FASE[e.fase] || [e.fase, "var(--texto)"];
+  $("fase2").textContent = rot; $("fase2").style.color = cor;
+  $("sub2").textContent = e.fase === "pronto" ? "pronto: confira os temas e os comentários e abra o expediente" : `expediente: ${tempo(e.decorrido)}`;
+  $("t2Itens").textContent = `${e.lead_atual} / ${e.total_leads}`;
+  $("prog2").style.width = (e.total_leads ? e.lead_atual / e.total_leads * 100 : 0) + "%";
+  $("t2Posts").textContent = c.posts; $("t2Ganchos").textContent = c.ganchos;
+  $("t2Nota").textContent = c.nota_media ? c.nota_media + " / 100" : "–";
+  $("t2Oab").textContent = c.alertas_oab; $("t2Oab").style.color = c.alertas_oab ? "var(--amarelo)" : "";
+  $("t2Com").textContent = c.comentarios; $("t2Leads").textContent = c.leads; $("t2Duv").textContent = c.duvidas;
+  $("t2Apr").textContent = `${c.aprovados} / ${c.rejeitados}`; $("t2Tempo").textContent = tempo(e.decorrido);
+  const ativo = ["rodando", "aguardando_aprovacao", "preparando"].includes(e.fase);
+  $("b2Iniciar").disabled = ativo; $("b2Parar").disabled = !ativo;
+  $("b2Iniciar").textContent = e.fase === "pronto" ? "ABRIR EXPEDIENTE" : "NOVO EXPEDIENTE";
+  $("auto2").checked = e.lote_auto;
+  for (const [id, ok] of [["b2Planilha", e.saida], ["b2Roteiros", x.roteiros]]){ $(id).style.pointerEvents = ok ? "" : "none"; $(id).style.opacity = ok ? 1 : .4; }
+  if (!temasSujo && x.temas != null) $("temas2").value = x.temas;
+  if (!comSujo && x.comentarios != null) $("com2").value = x.comentarios;
+  $("origem2").textContent = x.origem ? `· carregados ${x.origem}` : "";
+  const d = $("diario2"), noFim = d.scrollTop + d.clientHeight >= d.scrollHeight - 20;
+  d.innerHTML = e.log.map(l => `<div class="l ${l.nivel}"><span class="h">${l.hora}</span> <span class="q">${esc(l.quem)}:</span> ${esc(l.texto)}</div>`).join("");
+  if (noFim) d.scrollTop = d.scrollHeight;
+  const pauta = x.pauta || [];
+  $("semPauta2").style.display = pauta.length ? "none" : "";
+  $("pauta2").innerHTML = pauta.map(p => `<tr><td>${esc(p.dia)}</td><td>${esc(p.formato)}</td><td>${esc(p.tema)}</td><td>${esc(p.gancho)}</td>
+    <td>${p.nota == null ? "–" : Math.round(p.nota)}</td><td><span class="tag" style="color:${STATUS_COR[p.status] || "var(--fraco)"}">${esc(p.status.toUpperCase())}</span>${p.alerta && p.alerta !== "ok" ? `<span class="tag" style="color:var(--vermelho)">OAB: ${esc(p.alerta.toUpperCase())}</span>` : ""}</td></tr>`).join("");
+  const leads = x.leads || [];
+  $("semLeads2").style.display = leads.length ? "none" : "";
+  $("leads2").innerHTML = leads.map(l => `<tr><td>${esc(l.usuario)}<br><span class="leg">${esc(l.tema || "")}</span></td>
+    <td><span class="tag" style="color:${CAT_COR[l.categoria] || "var(--fraco)"}">${esc(l.categoria)}</span></td><td>${esc(l.comentario)}</td>
+    <td><span class="tag" style="color:${STATUS_COR[l.status] || "var(--fraco)"}">${esc(l.status.toUpperCase())}</span></td></tr>`).join("");
+  const prontos = x.prontos || [], assinatura = JSON.stringify(prontos);
+  if (assinatura !== prontosAssinatura){
+    prontosAssinatura = assinatura;
+    $("prontos2").innerHTML = prontos.length ? prontos.map((p, i) => `<div class="pronto"><b>${esc(p.onde.toUpperCase())}</b> <span class="leg">${esc(p.para)}</span>
+      <pre id="pr${i}">${esc(p.texto)}</pre><button data-copiar="${i}">COPIAR</button></div>`).join("")
+      : '<div class="vazio">O que você aprovar aparece aqui, pronto para copiar.</div>';
+  }
+}
+$("prontos2").onclick = async ev => {
+  const i = ev.target.getAttribute && ev.target.getAttribute("data-copiar");
+  if (i == null) return;
+  const texto = $("pr" + i).textContent;
+  try { await navigator.clipboard.writeText(texto); }
+  catch (_) { const ta = document.createElement("textarea"); ta.value = texto; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  ev.target.textContent = "COPIADO ✓"; setTimeout(() => { ev.target.textContent = "COPIAR"; }, 1500);
+};
+
+async function post2(url, corpo){
+  let resp = null;
+  try { resp = await (await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(corpo)})).json(); } catch (_) {}
+  puxar2();
+  return resp;
+}
+$("b2Iniciar").onclick = async () => {
+  const resp = await post2("/api/andar2/controle", {acao: "iniciar", temas: $("temas2").value, comentarios: $("com2").value});
+  if (resp && resp.ok){ temasSujo = false; comSujo = false; prontosAssinatura = ""; ultimoItem2 = 0; }
+};
+$("b2Parar").onclick = () => post2("/api/andar2/controle", {acao: "parar"});
+$("auto2").onchange = ev => post2("/api/andar2/controle", {acao: "auto", valor: ev.target.checked});
+
+async function puxar2(){
+  try {
+    const novo = await (await fetch("/api/andar2/estado", {cache: "no-store"})).json();
+    if (estado2 && novo.lead_atual > ultimoItem2)
+      for (let i = ultimoItem2; i < Math.min(novo.lead_atual, ultimoItem2 + 3); i++) novoPacote2(i >= (novo.contagem.posts || 5));
+    ultimoItem2 = novo.lead_atual;
+    estado2 = novo;
+    rotulos2(); mostrarBalao2(); atualizarPainel2();
+    $("nav2").textContent = "▲ ANDAR 2 · CAPTAÇÃO NO INSTAGRAM" + (novo.aprovacao && andar !== 2 ? " (!)" : "");
+  } catch (_) {
+    $("fase2").textContent = "SEM CONEXÃO"; $("fase2").style.color = "var(--vermelho)";
+  }
+}
+
+// ---- elevador: troca de andar pelo endereço (#andar2) ou pelos botões
+function irPara(n){
+  andar = n;
+  $("andar1").classList.toggle("oculto", n !== 1); $("andar2").classList.toggle("oculto", n !== 2);
+  $("nav1").classList.toggle("ativo", n === 1); $("nav2").classList.toggle("ativo", n === 2);
+  document.title = n === 2 ? "Escritório de Leads · Instagram" : "Escritório de Leads";
+  if (location.hash !== (n === 2 ? "#andar2" : "#andar1")) history.replaceState(null, "", n === 2 ? "#andar2" : "#andar1");
+}
+$("nav1").onclick = () => irPara(1); $("nav2").onclick = () => irPara(2);
+window.addEventListener("hashchange", () => irPara(location.hash === "#andar2" ? 2 : 1));
+irPara(location.hash === "#andar2" ? 2 : 1);
+
 setInterval(puxar, 1000); puxar();
+setInterval(puxar2, 1000); puxar2();
 let ultimo = 0;
-(function loop(ts){ if (ts - ultimo > 110){ ultimo = ts; desenhar(); } requestAnimationFrame(loop); })(0);
+(function loop(ts){
+  if (ts - ultimo > 110){ ultimo = ts; if (andar === 2){ g = g2; desenhar2(); g = g1; } else desenhar(); }
+  requestAnimationFrame(loop);
+})(0);
 </script>
 </body>
 </html>

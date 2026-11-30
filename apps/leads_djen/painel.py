@@ -8,10 +8,15 @@ vermelho é erro ou limite do DJEN, e um balão na sua mesa pede aprovação nos
 pontos críticos: antes de começar, a cada lote de consultas e quando o DJEN
 começa a recusar pedidos.
 
+O segundo andar (``andar2_instagram.py``) é a captação pelo Instagram: pauta,
+ganchos, legendas, revisão OAB/LGPD e triagem dos comentários, com cada
+rascunho aprovado na sua mesa. Ele não acessa o Instagram.
+
 Uso::
 
     python painel.py leads.txt            # abre http://127.0.0.1:8765
     python painel.py --demo               # simulação, sem acessar o DJEN
+    python painel.py --andar 2            # só o segundo andar (Instagram)
 
 O servidor só atende no próprio computador (127.0.0.1).
 """
@@ -30,6 +35,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+import andar2_instagram as a2
 import leads_djen as ld
 
 AQUI = Path(__file__).resolve().parent
@@ -64,21 +70,23 @@ class Aprovacao:
     texto: str
     aprovar: str = "Aprovar"
     rejeitar: str = "Rejeitar"
+    rascunho: str | None = None  # texto editável no balão (andar 2)
     resposta: bool | None = None
+    texto_final: str | None = None
     evento: threading.Event = field(default_factory=threading.Event, repr=False)
 
     def publico(self) -> dict[str, Any]:
         """Campos enviados ao navegador."""
         return {"id": self.id, "titulo": self.titulo, "texto": self.texto,
-                "aprovar": self.aprovar, "rejeitar": self.rejeitar}
+                "aprovar": self.aprovar, "rejeitar": self.rejeitar, "rascunho": self.rascunho}
 
 
 class Estado:
     """Tudo o que o navegador vê, protegido por uma trava."""
 
-    def __init__(self, arquivo: str, lote: int) -> None:
+    def __init__(self, arquivo: str, lote: int, agentes: list[tuple[str, str, str]] | None = None) -> None:
         self.trava = threading.RLock()
-        self.agentes = {a: Agente(a, n, p) for a, n, p in AGENTES}
+        self.agentes = {a: Agente(a, n, p) for a, n, p in (agentes or AGENTES)}
         self.fase = "preparando"
         self.arquivo = arquivo
         self.total_leads = 0
@@ -96,6 +104,7 @@ class Estado:
         self.log: deque[dict[str, Any]] = deque(maxlen=200)
         self.ritmo: deque[int] = deque([0] * 30, maxlen=30)  # consultas a cada 10 s
         self.aprovacao: Aprovacao | None = None
+        self.extra: dict[str, Any] = {}
         self.pausado = threading.Event()
         self.parar = threading.Event()
         self._seq = 0
@@ -114,9 +123,18 @@ class Estado:
 
     def pedir_aprovacao(self, titulo: str, texto: str, aprovar: str = "Aprovar", rejeitar: str = "Rejeitar") -> bool:
         """Bloqueia a busca até o usuário clicar; parar o painel conta como rejeitar."""
+        return bool(self._pedir(titulo, texto, aprovar, rejeitar).resposta)
+
+    def pedir_aprovacao_texto(self, titulo: str, texto: str, rascunho: str, aprovar: str = "Aprovar",
+                              rejeitar: str = "Rejeitar") -> tuple[bool, str]:
+        """Como :meth:`pedir_aprovacao`, com um rascunho que o usuário pode editar no balão."""
+        pedido = self._pedir(titulo, texto, aprovar, rejeitar, rascunho)
+        return bool(pedido.resposta), pedido.texto_final if pedido.texto_final is not None else rascunho
+
+    def _pedir(self, titulo: str, texto: str, aprovar: str, rejeitar: str, rascunho: str | None = None) -> Aprovacao:
         with self.trava:
             self._seq += 1
-            pedido = Aprovacao(self._seq, titulo, texto, aprovar, rejeitar)
+            pedido = Aprovacao(self._seq, titulo, texto, aprovar, rejeitar, rascunho)
             self.aprovacao = pedido
             fase_antes, self.fase = self.fase, "aguardando_aprovacao"
         self.registrar("Sua mesa", f"Pedido de aprovação: {titulo}", "alerta")
@@ -129,15 +147,17 @@ class Estado:
             self.fase = fase_antes
         self.registrar("Sua mesa", f"{'Aprovado' if pedido.resposta else 'Rejeitado'}: {titulo}",
                        "ok" if pedido.resposta else "alerta")
-        return bool(pedido.resposta)
+        return pedido
 
-    def responder(self, pid: int, aprovar: bool) -> bool:
-        """Resposta vinda do navegador."""
+    def responder(self, pid: int, aprovar: bool, texto: str | None = None) -> bool:
+        """Resposta vinda do navegador (``texto`` é o rascunho editado, quando houver)."""
         with self.trava:
             pedido = self.aprovacao
             if not pedido or pedido.id != pid:
                 return False
             pedido.resposta = aprovar
+            if pedido.rascunho is not None and isinstance(texto, str):
+                pedido.texto_final = texto
             pedido.evento.set()
             return True
 
@@ -173,6 +193,7 @@ class Estado:
                 "log": list(self.log)[-80:],
                 "ritmo": list(self.ritmo),
                 "aprovacao": self.aprovacao.publico() if self.aprovacao else None,
+                "extra": {k: v for k, v in self.extra.items() if not k.startswith("_")},
             }
 
 
@@ -222,6 +243,7 @@ class Busca(threading.Thread):
         return contado
 
     def run(self) -> None:  # noqa: C901 - roteiro linear de etapas, cada uma curta
+        """Lê a lista, pede a aprovação inicial e consulta lead a lead."""
         est = self.est
         try:
             self._ler_lista()
@@ -450,12 +472,63 @@ def fetcher_demo(sleep: float, avisar: Callable[[str], None]) -> ld.Fetcher:
     return buscar
 
 
+# --------------------------------------------------------------------------- andar 2
+
+
+class Andar2:
+    """Segundo andar (Instagram): guarda o expediente atual e abre um novo quando você pede."""
+
+    CONTAGEM = ("posts", "ganchos", "nota_media", "alertas_oab", "comentarios", "leads", "duvidas",
+                "aprovados", "rejeitados")
+
+    def __init__(self, pasta: Path = a2.PASTA) -> None:
+        self.pasta = pasta
+        self.trava = threading.Lock()
+        self.expediente: a2.Expediente | None = None
+        self.est = self._novo_estado()
+
+    def _novo_estado(self) -> Estado:
+        est = Estado("Instagram", lote=0, agentes=a2.AGENTES2)
+        est.fase = "pronto"
+        est.contagem = dict.fromkeys(self.CONTAGEM, 0)
+        temas = self.pasta / "temas.txt"
+        comentarios, origem = a2.comentarios_iniciais(self.pasta)
+        est.extra = {"pauta": [], "leads": [], "prontos": [], "roteiros": "",
+                     "temas": temas.read_text(encoding="utf-8") if temas.exists() else "\n".join(
+                         a2.TEMAS[k]["nome"] for k in a2.TEMAS_PADRAO),
+                     "comentarios": comentarios, "origem": origem.strip()}
+        for ag in est.agentes.values():
+            ag.tarefa = "Esperando o expediente"
+        return est
+
+    def iniciar(self, temas_txt: str | None, comentarios_txt: str | None) -> bool:
+        """Abre um expediente novo; recusa se outro ainda está rodando."""
+        with self.trava:
+            if self.expediente is not None and self.expediente.is_alive():
+                return False
+            est = self._novo_estado()
+            if temas_txt is not None and temas_txt.strip() != est.extra["temas"].strip():
+                self.pasta.mkdir(parents=True, exist_ok=True)
+                (self.pasta / "temas.txt").write_text(temas_txt.strip() + "\n", encoding="utf-8")
+                est.extra["temas"] = temas_txt
+            texto = est.extra["comentarios"] if comentarios_txt is None else comentarios_txt
+            origem = f" {est.extra['origem']}" if texto.strip() == est.extra["comentarios"].strip() and texto.strip() \
+                else " colados no painel" if texto.strip() else ""
+            est.extra["comentarios"] = texto
+            self.est = est
+            self.expediente = a2.Expediente(est, a2.ler_temas(texto=est.extra["temas"]), a2.ler_comentarios(texto),
+                                            self.pasta, origem)
+            self.expediente.start()
+            return True
+
+
 # --------------------------------------------------------------------------- servidor
 
 
-def criar_handler(est: Estado) -> type[BaseHTTPRequestHandler]:
-    """Handler HTTP que serve o painel e a API JSON."""
+def criar_handler(est: Estado, andar2: Andar2 | None = None) -> type[BaseHTTPRequestHandler]:
+    """Handler HTTP que serve o painel e a API JSON dos dois andares."""
     html = (AQUI / "painel.html").read_bytes()
+    segundo: Andar2 = andar2 or Andar2()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_args: Any) -> None:  # silencia o log padrão no terminal
@@ -479,16 +552,25 @@ def criar_handler(est: Estado) -> type[BaseHTTPRequestHandler]:
                 self.wfile.write(html)
             elif self.path == "/api/estado":
                 self._json(est.foto())
+            elif self.path == "/api/andar2/estado":
+                self._json(segundo.est.foto())
             elif self.path == "/resultado" and est.saida and Path(est.saida).exists():
-                dados = Path(est.saida).read_bytes()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/octet-stream")
-                self.send_header("Content-Disposition", f'attachment; filename="{Path(est.saida).name}"')
-                self.send_header("Content-Length", str(len(dados)))
-                self.end_headers()
-                self.wfile.write(dados)
+                self._arquivo(Path(est.saida))
+            elif self.path == "/andar2/planilha" and segundo.est.saida and Path(segundo.est.saida).exists():
+                self._arquivo(Path(segundo.est.saida))
+            elif self.path == "/andar2/roteiros" and Path(segundo.est.extra.get("roteiros") or "x").is_file():
+                self._arquivo(Path(segundo.est.extra["roteiros"]))
             else:
                 self._json({"erro": "não encontrado"}, 404)
+
+        def _arquivo(self, caminho: Path) -> None:
+            dados = caminho.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Disposition", f'attachment; filename="{caminho.name}"')
+            self.send_header("Content-Length", str(len(dados)))
+            self.end_headers()
+            self.wfile.write(dados)
 
         def do_POST(self) -> None:  # noqa: N802 - nome exigido pelo http.server
             tamanho = int(self.headers.get("Content-Length") or 0)
@@ -499,6 +581,23 @@ def criar_handler(est: Estado) -> type[BaseHTTPRequestHandler]:
                 return
             if self.path == "/api/decisao":
                 self._json({"ok": est.responder(int(corpo.get("id", 0)), bool(corpo.get("aprovar")))})
+            elif self.path == "/api/andar2/decisao":
+                pid, aprovar = int(corpo.get("id", 0)), bool(corpo.get("aprovar"))
+                resposta = segundo.est.responder(pid, aprovar, corpo.get("texto"))
+                self._json({"ok": resposta})
+            elif self.path == "/api/andar2/controle":
+                acao, e2 = corpo.get("acao"), segundo.est
+                if acao == "iniciar":
+                    ok = segundo.iniciar(corpo.get("temas"), corpo.get("comentarios"))
+                    self._json({"ok": ok, "erro": None if ok else "o expediente anterior ainda está rodando"})
+                    return
+                if acao == "parar":
+                    e2.parar.set()
+                    e2.registrar("Sua mesa", "Parada solicitada: salvando o que já foi aprovado.", "alerta")
+                elif acao == "auto":
+                    with e2.trava:
+                        e2.lote_auto = bool(corpo.get("valor"))
+                self._json({"ok": True})
             elif self.path == "/api/controle":
                 acao = corpo.get("acao")
                 if acao == "pausar":
@@ -536,13 +635,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pausa", type=float, default=1.0)
     parser.add_argument("--lote", type=int, default=500, help="consultas por lote antes de pedir aprovação")
     parser.add_argument("--nao-abrir", action="store_true", help="não abrir o navegador sozinho")
+    parser.add_argument("--andar", type=int, choices=[1, 2], default=1, help="andar que abre primeiro")
     args = parser.parse_args(argv)
-    if not args.demo and not args.arquivo:
-        parser.error("informe o arquivo de leads ou use --demo")
+    if not args.demo and not args.arquivo and args.andar == 1:
+        parser.error("informe o arquivo de leads, use --demo ou abra o --andar 2")
 
     op = ld.Opcoes(tribunais=[t.upper() for t in args.tribunais] or [None], inicio=args.inicio, fim=args.fim,
                    buscar_cpf=args.buscar_cpf, max_paginas=args.max_paginas,
                    somente_sem_advogado=args.somente_sem_advogado)
+    busca: Busca | None
     if args.demo:
         pasta = AQUI
         est = Estado("demonstração (nomes fictícios)", lote=args.lote if args.lote != 500 else 40)
@@ -550,6 +651,10 @@ def main(argv: list[str] | None = None) -> int:
         cache.dados.clear()
         cache.caminho.write_text("", encoding="utf-8")
         busca = Busca(est, None, op, pasta / "resultado_demo.xlsx", cache, fetcher_demo, leads=leads_demo())
+    elif not args.arquivo:
+        est = Estado("nenhuma lista", lote=args.lote)
+        est.fase = "sem_lista"
+        busca = None
     else:
         est = Estado(args.arquivo.name, lote=args.lote)
         cache = ld.Cache(args.arquivo.with_name("cache_djen.jsonl"))
@@ -557,11 +662,18 @@ def main(argv: list[str] | None = None) -> int:
                       lambda pausa, avisar: ld.fetcher_http(sleep=pausa, avisar=avisar))
     est.pausa = args.pausa
 
-    servidor = ThreadingHTTPServer(("127.0.0.1", args.porta), criar_handler(est))
-    url = f"http://127.0.0.1:{args.porta}"
+    url = f"http://127.0.0.1:{args.porta}" + ("/#andar2" if args.andar == 2 else "")
+    try:
+        servidor = ThreadingHTTPServer(("127.0.0.1", args.porta), criar_handler(est, Andar2()))
+    except OSError:
+        print(f"O painel já está aberto em outra janela: abrindo {url} no navegador.")
+        if not args.nao_abrir:
+            webbrowser.open(url)
+        return 0
     print(f"Painel aberto em {url}  (Ctrl+C para encerrar)")
     threading.Thread(target=servidor.serve_forever, daemon=True).start()
-    busca.start()
+    if busca is not None:
+        busca.start()
     if not args.nao_abrir:
         webbrowser.open(url)
     try:
@@ -571,7 +683,8 @@ def main(argv: list[str] | None = None) -> int:
                 est.ritmo.append(0)
     except KeyboardInterrupt:
         est.parar.set()
-        busca.join(timeout=15)
+        if busca is not None:
+            busca.join(timeout=15)
         servidor.shutdown()
     return 0
 
